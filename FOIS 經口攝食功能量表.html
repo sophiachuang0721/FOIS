@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FOIS 計分</title><style>
+:root{--bg:#f5f8f7;--ink:#1f2d2a;--card:#fff;--line:#d3e0dc;--ac:#1f8a70;--ok:#1f9d55;--wn:#d9822b;--bd:#d6453d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15201e;--ink:#e8f1ee;--card:#203330;--line:#355049;--ac:#4cc3a4;--ok:#4cc38a;--wn:#f0a050;--bd:#ff7a70}}
+:root[data-theme="dark"]{--bg:#15201e;--ink:#e8f1ee;--card:#203330;--line:#355049;--ac:#4cc3a4;--ok:#4cc38a;--wn:#f0a050;--bd:#ff7a70}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:12px}
+.w{max-width:760px;margin:auto}h1{font-size:23px;margin:4px 0 8px}h2{font-size:17px;margin:0 0 8px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}.nt{font-size:13px;opacity:.85;line-height:1.6}
+button,input,textarea{font:inherit;color:var(--ink)}button{cursor:pointer}
+.b{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}.b.on{background:var(--ac);border-color:var(--ac);color:#fff}
+input,textarea{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card)}textarea{width:100%;box-sizing:border-box;height:120px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ok{color:var(--ok);font-weight:700}.wn{color:var(--wn);font-weight:700}.bd{color:var(--bd);font-weight:700}
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar b{font-size:26px}.hide{display:none}.hi{border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+#msg{font-size:14px;min-height:20px;margin-top:6px}
+#ls .b.c{background:var(--card)}#ls .b.on{color:#fff}#ls .b.on .nt{color:#fff;opacity:.95}
+</style></head><body><div class="w"><h1>🍽️ FOIS 經口攝食功能量表</h1>
+<div class="c nt">FOIS（Functional Oral Intake Scale）用 1–7 級描述病人<b>實際</b>的經口進食狀況：1–3 級仍需管灌，4–7 級已完全經口進食，數字越高功能越好。請依「目前實際吃的東西和方式」選一級，不是依吞嚥測試結果。</div>
+<div id="ls"></div>
+<div class="c"><h2>結果</h2><div id="rs" class="nt">請選一個等級</div>
+<div class="row" style="margin-top:10px">日期 <input type="date" id="dt"> 代號／備註 <input id="nm" placeholder="建議用代號，不要寫姓名" style="flex:1;min-width:150px"></div>
+<div class="row" style="margin-top:10px"><button class="b on" id="sv">💾 存到紀錄</button><button class="b" id="cp">📋 複製記錄文字</button><button class="b" id="cl">清除選擇</button></div><div id="msg"></div>
+<textarea id="out" readonly></textarea></div>
+<div class="c"><h2>歷史紀錄（只存在這支瀏覽器）</h2><div id="hl" class="nt"></div><button class="b" id="hc">清除歷史紀錄</button></div>
+<div class="c nt">來源：Crary MA, Mann GD, Groher ME. Initial psychometric assessment of a Functional Oral Intake Scale for dysphagia in stroke patients. Arch Phys Med Rehabil. 2005;86(8):1516-1520。中文等級說明是我依英文原文翻譯整理，請和你機構使用的中文版核對。</div></div><script>
+const $=i=>document.getElementById(i);const today=()=>new Date().toISOString().slice(0,10);
+function msg(t){$("msg").textContent=t}
+async function copy(t){try{await navigator.clipboard.writeText(t);msg("已複製")}catch(e){const a=$("out");a.value=t;a.select();msg("請手動複製選取的文字")}}
+let hist=[];const HK="foish";try{hist=JSON.parse(localStorage.getItem(HK)||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}};
+const L=[["無法經口進食", "Nothing by mouth", "完全禁食，沒有任何經口攝取。"], ["管灌為主，僅少量或不一致的經口攝取", "Tube dependent with minimal/inconsistent oral intake", "主要靠管灌，只有很少量或不固定的經口嘗試。"], ["管灌輔助，並有穩定的經口攝取", "Tube supplements with consistent oral intake", "仍需管灌補充，但經口攝取已經穩定。"], ["完全經口進食，但只能吃單一質地", "Total oral diet of a single consistency", "不需管灌，但只能吃一種質地的食物。"], ["完全經口進食，可吃多種質地，但需特別準備或使用代償策略", "Total oral diet with multiple consistencies, but requiring special preparation or compensations", "可吃多種質地，但食物要特別處理（如剁碎、增稠）或需要代償姿勢／策略。"], ["完全經口進食，可吃多種質地，不需特別準備，但有特定食物限制", "Total oral diet with multiple consistencies without special preparation, but with specific food limitations", "不需特別準備食物，但有些食物不能吃或需避免。"], ["完全經口進食，沒有任何限制", "Total oral diet with no restrictions", "飲食沒有任何限制。"]];let S=0;
+$("ls").innerHTML=L.map((l,i)=>`<button class="b c" data-l="${i+1}" style="display:block;width:100%;text-align:left;margin:8px 0;padding:12px"><b>${i+1} 級　${l[0]}</b><div class="nt">${l[2]}<br><i>${l[1]}</i></div></button>`).join("");
+$("dt").value=today();
+function grp(n){return n<=3?"仍需管灌（1–3 級）":"已完全經口進食（4–7 級）"}
+function upd(){document.querySelectorAll("#ls .b").forEach(b=>b.classList.toggle("on",+b.dataset.l===S));$("rs").innerHTML=S?`<b class="${S>=7?"ok":S>=4?"wn":"bd"}">FOIS ${S} 級</b>：${L[S-1][0]}<br>${grp(S)}`:"請選一個等級"}
+function txt(){return `FOIS　${$("dt").value}${$("nm").value?"　"+$("nm").value:""}\n${S?"第 "+S+" 級：":"未選擇"}${S?L[S-1][0]:""}\n（Crary et al., 2005；依實際經口進食狀況評分）`}
+$("ls").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;S=+b.dataset.l;upd();$("out").value=txt()};
+$("cp").onclick=()=>{if(!S){msg("請先選等級");return}copy(txt())};$("cl").onclick=()=>{S=0;upd();$("out").value="";msg("")};
+function rh(){$("hl").innerHTML=hist.length?hist.map((h,i)=>{const p=hist[i+1],d=p?h.s-p.s:null;return `<div class="hi">${h.d}　${h.n||""}　<b>${h.s} 級</b>${d===null?"":`　較前次 ${d>0?"+":""}${d}${d>0?"（進步）":d<0?"（退步）":""}`}</div>`}).join(""):"還沒有紀錄"}
+$("sv").onclick=()=>{if(!S){msg("請先選等級");return}hist.unshift({d:$("dt").value,n:$("nm").value,s:S});hist.sort((x,y)=>y.d.localeCompare(x.d));save();rh();msg("已存到紀錄")};
+let hcT=0;$("hc").onclick=()=>{if(hcT){hist=[];save();rh();hcT=0;$("hc").textContent="清除歷史紀錄"}else{hcT=1;$("hc").textContent="再按一次確認清除";setTimeout(()=>{hcT=0;$("hc").textContent="清除歷史紀錄"},3500)}};
+upd();rh();
+</script></body></html>
